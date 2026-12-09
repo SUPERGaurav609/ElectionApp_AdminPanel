@@ -177,6 +177,30 @@ export default function WorksPage() {
 
   useEffect(() => { load() }, [load])
 
+  // Fetch all categories across all works (not just current page of 10)
+  useEffect(() => {
+    WorksAPI.getAll({ limit: 500 })
+      .then(res => {
+        const raw = res?.data ?? res
+        const allWorks = Array.isArray(raw?.data)
+          ? raw.data
+          : Array.isArray(raw?.works)
+          ? raw.works
+          : Array.isArray(raw)
+          ? raw
+          : []
+        const fromAll = allWorks.map(w => w.category?.trim()).filter(Boolean)
+        if (fromAll.length > 0) {
+          setCustomCategories(prev => {
+            const merged = Array.from(new Set([...prev, ...fromAll]))
+            localStorage.setItem('admin_work_categories', JSON.stringify(merged))
+            return merged
+          })
+        }
+      })
+      .catch(() => {})
+  }, [])
+
   // Automatically compress uploaded image files to max 1000px and 70% quality (reduces 8MB to ~50KB)
   const compressImageFile = (file, maxWidth = 1000, maxHeight = 1000, quality = 0.7) => {
     return new Promise((resolve) => {
